@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getAudioDevicesApiUrl } from '@/src/utils/ApiUrls';
 
+// Server-side switch: deletion is disabled unless ALLOW_DEVICE_DELETE=true is set explicitly.
+function isDeviceDeleteAllowed(): boolean {
+  return process.env.ALLOW_DEVICE_DELETE === 'true';
+}
+
 async function forwardDeviceRequest(method: 'GET' | 'DELETE', deviceKey: string) {
   try {
     const upstreamUrl = `${getAudioDevicesApiUrl()}/${deviceKey}`;
@@ -40,6 +45,13 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ deviceKey: string }> }
 ) {
+  if (!isDeviceDeleteAllowed()) {
+    return NextResponse.json(
+      { error: 'Device deletion is disabled in this deployment.', code: 'DELETE_DISABLED' },
+      { status: 403 }
+    );
+  }
+
   const { deviceKey } = await params;
   return forwardDeviceRequest('DELETE', deviceKey);
 }

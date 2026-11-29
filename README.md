@@ -45,7 +45,7 @@ repoServer -->|reads / persists| mongoDb
 - Filtering and sorting: searches by query string and sorts by device name,
   host name, operating system, or last update.
 - Maintenance: refreshes a single device from the backend and
-  deletes a device after confirmation.
+  deletes a device after confirmation (disabled unless `ALLOW_DEVICE_DELETE=true`).
 - Runtime information: shows frontend version and backend version/runtime on
   the `About` page.
 - Backend on demand: starts the GitHub Codespaces-hosted backend
@@ -93,6 +93,8 @@ and retries while it becomes available.
     or via cmd.exe `setx NEXT_PUBLIC_API_GITHUB_URL "http://localhost:5027/api"`.
   - To target Azure instead, set `NEXT_PUBLIC_API_HOSTED_ON=AZURE` and `NEXT_PUBLIC_API_AZURE_URL`.
   - To let the app start the GitHub Codespace on demand, set `GITHUB_PAT` as a server-side environment variable.
+  - Device deletion is disabled by default. To enable it, set `ALLOW_DEVICE_DELETE=true` as a server-side environment variable,
+    e.g. via PowerShell `$env:ALLOW_DEVICE_DELETE = "true"`.
 
 ### Run the client (development mode)
 
