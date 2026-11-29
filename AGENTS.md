@@ -12,11 +12,12 @@ If and only if `../.github/.agents/AGENTS.md` does not exist, read `../.agents/A
 - Secrets (e.g. `GITHUB_PAT`) are server-side environment variables only. Never put secrets in `NEXT_PUBLIC_*` variables, committed `.env.*` files or logs.
 - Device deletion stays disabled unless the server-side variable `ALLOW_DEVICE_DELETE=true` is set; keep this default.
 - When adding or renaming environment variables, update README.md (Build and Debug, Prerequisites).
-- When behavior changes, update README.md.
+- When behavior changes, add or update Vitest tests in `tests/` and update README.md. Tests must not call the real server or GitHub; stub `fetch`.
 
 ## Verification
 - Install: npm ci
 - Lint: npm run lint
+- Unit tests: npm test
 - Build: npm run build
 - Manual check of route handlers: npm run dev, then call the route on http://localhost:3000; use non-existent device keys for DELETE.
 - Report checks actually run and any failures.
