@@ -1,8 +1,12 @@
 import {NextResponse} from 'next/server';
+import {apiError, errorMessage} from '@/src/utils/apiError';
 
 const GITHUB_API_URL = 'https://api.github.com';
 const GITHUB_API_VERSION = '2022-11-28';
 const CODESPACE_DISPLAY_NAME = 'CodeSpaceMain';
+
+// Thrown when GitHub answers a request with an error status.
+class GithubRequestError extends Error {}
 
 interface Codespace {
     display_name: string;
@@ -45,7 +49,7 @@ async function listCodespaces(): Promise<Codespace[]> {
         cache: 'no-store',
     });
     if (!response.ok) {
-        throw new Error(await getErrorMessage(response, 'load Codespaces'));
+        throw new GithubRequestError(await getErrorMessage(response, 'load Codespaces'));
     }
 
     const payload = await response.json() as { codespaces?: Codespace[] };
@@ -71,7 +75,7 @@ async function startCodespace(name: string): Promise<{ status: number; message?:
     }
 
     if (!response.ok) {
-        throw new Error(await getErrorMessage(response, 'start Codespace'));
+        throw new GithubRequestError(await getErrorMessage(response, 'start Codespace'));
     }
 
     throw new Error(`Unexpected Codespace start response: ${response.status} ${response.statusText}`);
@@ -82,14 +86,15 @@ export async function POST() {
         const codespaces = await listCodespaces();
         const codespace = codespaces.find((entry) => entry.display_name === CODESPACE_DISPLAY_NAME);
         if (!codespace) {
-            return NextResponse.json({ error: `Codespace '${CODESPACE_DISPLAY_NAME}' not found.` }, { status: 404 });
+            return apiError(404, 'CODESPACE_NOT_FOUND', `Codespace '${CODESPACE_DISPLAY_NAME}' not found.`);
         }
 
         const result = await startCodespace(codespace.name);
         return NextResponse.json({ ok: true, ...result });
-    } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        const status = message.startsWith('Failed to ') ? 502 : 500;
-        return NextResponse.json({ error: message }, { status });
+    } catch (error: unknown) {
+        const message = errorMessage(error, 'Unknown error');
+        return error instanceof GithubRequestError
+            ? apiError(502, 'GITHUB_REQUEST_FAILED', message)
+            : apiError(500, 'INTERNAL_ERROR', message);
     }
 }

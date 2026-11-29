@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getInfoApiUrl } from '@/src/utils/ApiUrls';
+import { upstreamUnreachable } from '@/src/utils/apiError';
 
 export async function GET() {
   try {
@@ -9,8 +10,7 @@ export async function GET() {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Upstream fetch failed';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return upstreamUnreachable(error, 'Upstream fetch failed');
   }
 }
 
