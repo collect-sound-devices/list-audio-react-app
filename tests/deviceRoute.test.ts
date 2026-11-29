@@ -53,6 +53,6 @@ describe('DELETE /api/audio-devices/[deviceKey]', () => {
     const response = await callDelete('device-1');
 
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: 'fetch failed' });
+    expect(await response.json()).toEqual({ error: 'fetch failed', code: 'UPSTREAM_UNREACHABLE' });
   });
 });
