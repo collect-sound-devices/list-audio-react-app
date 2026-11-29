@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAudioDevicesApiUrl } from '@/src/utils/ApiUrls';
+import { upstreamUnreachable } from '@/src/utils/apiError';
 
 export async function GET(req: Request) {
   try {
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
     const res = await fetch(upstreamUrl, { cache: 'no-store' });
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message ?? 'Upstream search failed' }, { status: 502 });
+  } catch (error: unknown) {
+    return upstreamUnreachable(error, 'Upstream search failed');
   }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import {AudioDevice} from '../types/AudioDevice';
-import { Box, Typography} from '@mui/material';
+import { Alert, Box, Typography} from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import HostIcon from '@mui/icons-material/Computer';
 import DateIcon from '@mui/icons-material/AccessTime';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
@@ -54,11 +55,13 @@ const AudioDeviceDetailsExpanded: React.FC<AudioDeviceDetailsExpandedProps> = ({
     };
 
     const theme = useTheme();
+    const { t: translate } = useTranslation();
 
     const [isDeletePending, setIsDeletePending] = React.useState(false);
     const refreshTimeoutRef = React.useRef<number | null>(null);
 
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [deleteError, setDeleteError] = React.useState<string | null>(null);
 
     const getDeviceInternalRouteUrl = (deviceKey: string): string => `${internalRouteBaseUrl}/${encodeURIComponent(deviceKey)}`;
 
@@ -94,6 +97,7 @@ const AudioDeviceDetailsExpanded: React.FC<AudioDeviceDetailsExpandedProps> = ({
         if (isDeletePending) return;
 
         setIsDeleteDialogOpen(false);
+        setDeleteError(null);
         setIsDeletePending(true);
         try {
             const response = await fetch(getDeviceInternalRouteUrl(deviceKey), {
@@ -102,6 +106,7 @@ const AudioDeviceDetailsExpanded: React.FC<AudioDeviceDetailsExpandedProps> = ({
             });
             if (!response.ok) {
                 console.error(`Delete failed: ${response.status} ${response.statusText}`);
+                setDeleteError(translate(response.status === 403 ? 'deviceDeleteDisabled' : 'deviceDeleteFailed'));
                 setIsDeletePending(false);
                 return;
             }
@@ -115,6 +120,7 @@ const AudioDeviceDetailsExpanded: React.FC<AudioDeviceDetailsExpandedProps> = ({
             }, 500);
         } catch (error) {
             console.error('Error deleting device:', error);
+            setDeleteError(translate('deviceDeleteFailed'));
             setIsDeletePending(false);
         }
     };
@@ -231,6 +237,11 @@ const AudioDeviceDetailsExpanded: React.FC<AudioDeviceDetailsExpandedProps> = ({
                             <DeleteIcon fontSize="small"/>
                         </IconButton>
                     </Paper>
+                    {deleteError &&
+                        <Alert severity="warning" sx={{mt: 1}} onClose={() => setDeleteError(null)}>
+                            {deleteError}
+                        </Alert>
+                    }
                 </Box>
             }
 

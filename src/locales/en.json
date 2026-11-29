@@ -2,5 +2,7 @@
   "appTitle": "Audio Device Repository",
   "audioDevicesFetchErrorStaringCodespace": "Starting backend in production mode... This could take up to 40 seconds.",
   "audioDevicesFetchErrorStartAttemptsExhausted": "Attempt's limit to start backend is reached",
-  "audioDevicesFetchErrorNoAttempts": "Audio device repository server is not available. The corresponding web server is probably not running or not configured correctly."
+  "audioDevicesFetchErrorNoAttempts": "Audio device repository server is not available. The corresponding web server is probably not running or not configured correctly.",
+  "deviceDeleteDisabled": "Deleting devices is disabled and must be explicitly enabled in the server configuration.",
+  "deviceDeleteFailed": "Device could not be deleted. Please try again later."
 }

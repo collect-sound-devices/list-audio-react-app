@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getAudioDevicesApiUrl } from '@/src/utils/ApiUrls';
+import { apiError, upstreamUnreachable } from '@/src/utils/apiError';
+
+// Server-side switch: deletion is disabled unless ALLOW_DEVICE_DELETE=true is set explicitly.
+function isDeviceDeleteAllowed(): boolean {
+  return process.env.ALLOW_DEVICE_DELETE === 'true';
+}
 
 async function forwardDeviceRequest(method: 'GET' | 'DELETE', deviceKey: string) {
   try {
@@ -23,8 +29,7 @@ async function forwardDeviceRequest(method: 'GET' | 'DELETE', deviceKey: string)
       headers: contentType ? { 'content-type': contentType } : undefined,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Upstream device request failed';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return upstreamUnreachable(error, 'Upstream device request failed');
   }
 }
 
@@ -40,6 +45,10 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ deviceKey: string }> }
 ) {
+  if (!isDeviceDeleteAllowed()) {
+    return apiError(403, 'DELETE_DISABLED', 'Device deletion is disabled in this deployment.');
+  }
+
   const { deviceKey } = await params;
   return forwardDeviceRequest('DELETE', deviceKey);
 }

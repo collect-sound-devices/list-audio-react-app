@@ -45,7 +45,7 @@ repoServer -->|reads / persists| mongoDb
 - Filtering and sorting: searches by query string and sorts by device name,
   host name, operating system, or last update.
 - Maintenance: refreshes a single device from the backend and
-  deletes a device after confirmation.
+  deletes a device after confirmation (disabled unless `ALLOW_DEVICE_DELETE=true`).
 - Runtime information: shows frontend version and backend version/runtime on
   the `About` page.
 - Backend on demand: starts the GitHub Codespaces-hosted backend
@@ -56,9 +56,10 @@ and retries while it becomes available.
 
 - React 19 / TypeScript.
 - Next.js 16 with Route Handlers, deployed as Vercel Server Functions to handle API requests.
-- MUI (Material UI) v7, incl. `@mui/material-nextjs` for the App Router cache provider.
+- MUI (Material UI) v9, incl. `@mui/material-nextjs` for the App Router cache provider.
 - i18next / react-i18next for localization.
 - ESLint (`eslint-config-next`) for linting.
+- Vitest for unit tests of route handlers and services.
 - Vercel for hosting, with GitHub Actions for CI/CD.
 - Qodana for static analysis.
 
@@ -93,6 +94,8 @@ and retries while it becomes available.
     or via cmd.exe `setx NEXT_PUBLIC_API_GITHUB_URL "http://localhost:5027/api"`.
   - To target Azure instead, set `NEXT_PUBLIC_API_HOSTED_ON=AZURE` and `NEXT_PUBLIC_API_AZURE_URL`.
   - To let the app start the GitHub Codespace on demand, set `GITHUB_PAT` as a server-side environment variable.
+  - Device deletion is disabled by default. To enable it, set `ALLOW_DEVICE_DELETE=true` as a server-side environment variable,
+    e.g. via PowerShell `$env:ALLOW_DEVICE_DELETE = "true"`.
 
 ### Run the client (development mode)
 
@@ -112,6 +115,17 @@ npm start
 ```
 
 Open a browser at http://localhost:3000.
+
+### Lint and test
+
+```bash
+npm run lint
+npm test
+```
+
+Tests are in `tests/`. They stub `fetch` and do not call the server or GitHub.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, tests and build on pull requests and on pushes to `develop`;
+`deploy.yml` runs the same checks before deploying.
 
 ### Debug with WebStorm
 
@@ -146,6 +160,7 @@ It explicitly checks `CyclomaticComplexityJS` and excludes non-source files such
 - The scripts above use the following GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `GITHUB_PAT`, `AUDIO_API_GITHUB_URL`, `AUDIO_API_AZURE_URL`.
 
 ## Changelog
+- 2026.11 Device deletion disabled by default, CI checks and unit tests added
 - 2026.07 React / Node.js updated to latest versions, vulnerable dependency overrides fixed
 - 2026.06 Latest Node.js, project cleaned up
 - 2026.01 Device removal added 
