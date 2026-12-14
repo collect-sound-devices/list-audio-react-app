@@ -50,7 +50,7 @@ repoServer -->|reads / persists| mongoDb
   the `About` page.
 - Backend on demand: when the GitHub Codespaces-hosted backend is not reachable, starts it via codespace-ctrl,
   waits for a running shutdown to finish first, and shows the current step and the elapsed time.
-  Errors are shown with a Retry button.
+  Errors are shown with a Retry button; the search stays usable while waiting and after errors.
 
 ---
 ## Technologies Used

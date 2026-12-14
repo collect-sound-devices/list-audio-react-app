@@ -83,6 +83,21 @@ const AudioDeviceListComponent: React.FC = () => {
         void load(query);
     };
     const failureText = failure && loadErrorText(failure);
+    const status = progress ? (
+        <LoadingComponent progress={progress} />
+    ) : failureText ? (
+        <Alert
+            severity="error"
+            sx={{ mt: 1 }}
+            action={
+                <Button color="inherit" size="small" onClick={() => void load(searchQuery)}>
+                    {translate('loadRetry')}
+                </Button>
+            }
+        >
+            {translate(failureText.key, failureText.params)}
+        </Alert>
+    ) : null;
 
     return (
         <Box sx={{
@@ -133,30 +148,15 @@ const AudioDeviceListComponent: React.FC = () => {
                         </Typography>
                     </AccordionDetails>
                 </Accordion>
-                {progress ? (
-                    <LoadingComponent progress={progress} />
-                ) : failureText ? (
-                    <Alert
-                        severity="error"
-                        sx={{ mt: 1 }}
-                        action={
-                            <Button color="inherit" size="small" onClick={() => void load(searchQuery)}>
-                                {translate('loadRetry')}
-                            </Button>
-                        }
-                    >
-                        {translate(failureText.key, failureText.params)}
-                    </Alert>
-                ) : (
-                    <AudioDeviceList
-                        audioDevices={audioDevices}
-                        onSearch={handleSearch}
-                        onRefreshListRequested={refetchDevices}
-                        expandedKey={expandedKey}
-                        onExpandRequested={setExpandedKey}
-                        onReExpandRequested={requestExpandAfterRefresh}
-                    />
-                )}
+                <AudioDeviceList
+                    audioDevices={progress ? [] : audioDevices}
+                    onSearch={handleSearch}
+                    onRefreshListRequested={refetchDevices}
+                    expandedKey={expandedKey}
+                    onExpandRequested={setExpandedKey}
+                    onReExpandRequested={requestExpandAfterRefresh}
+                    status={status}
+                />
             </Box>
         </Box>
     );

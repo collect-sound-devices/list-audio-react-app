@@ -30,6 +30,8 @@ interface AudioDeviceListProps {
     onExpandRequested: (deviceKey: string | false) => void;
     expandedKey: string | false;
     onReExpandRequested?: (deviceKey: string) => void | Promise<void>;
+    // Shown between search and list, e.g. load progress or a load error; search stays usable meanwhile.
+    status?: React.ReactNode;
 }
 
 const AudioDeviceList: React.FC<AudioDeviceListProps> = ({
@@ -38,7 +40,8 @@ const AudioDeviceList: React.FC<AudioDeviceListProps> = ({
                                                              onRefreshListRequested,
                                                              onExpandRequested,
                                                              expandedKey,
-                                                             onReExpandRequested
+                                                             onReExpandRequested,
+                                                             status
                                                          }) => {
     const [sortField, setSortField] = useState<keyof AudioDevice>('updateDate');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -110,6 +113,8 @@ const AudioDeviceList: React.FC<AudioDeviceListProps> = ({
                 sortField={sortField}
                 handleSortFieldChange={handleSortFieldChange}
             />
+
+            {status}
 
             <List>
             {sortedDevices.map((device) => (
