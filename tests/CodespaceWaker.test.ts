@@ -230,15 +230,15 @@ describe('wakeCodespace', () => {
     expect(Date.now() - startedAt).toBeLessThan(3.5 * MINUTE);
   });
 
-  it('times out after 17 min in total', async () => {
+  it('times out after 22 min in total', async () => {
     stubRoutes(['ShuttingDown']);
     const startedAt = Date.now();
 
     const { result } = await runWake(probeReturning(ready));
 
     expect(result).toEqual({ kind: 'failed', failure: { reason: 'timeout' } });
-    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(17 * MINUTE);
-    expect(Date.now() - startedAt).toBeLessThan(17.5 * MINUTE);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(22 * MINUTE);
+    expect(Date.now() - startedAt).toBeLessThan(22.5 * MINUTE);
   });
 
   it('marks the progress slow from 15 min of shutting down on', async () => {

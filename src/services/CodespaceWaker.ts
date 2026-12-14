@@ -35,8 +35,8 @@ export type WakeResult<T> =
 const MINUTE_MS = 60_000;
 // Each poll asks codespace-ctrl, which asks GitHub; 5 s keeps that low and the UI current.
 const POLL_INTERVAL_MS = 5_000;
-// Measured: ShuttingDown → Shutdown takes up to ≈ 15 min, then the start ≈ 1 min.
-const TOTAL_BUDGET_MS = 17 * MINUTE_MS;
+// Measured: ShuttingDown → Shutdown takes up to ≈ 15 min, then the start ≈ 1 min; 22 min leaves a margin for both.
+const TOTAL_BUDGET_MS = 22 * MINUTE_MS;
 // Measured start ≈ 1 min, with a margin of ×3; counted from the first state after ShuttingDown.
 const START_BUDGET_MS = 3 * MINUTE_MS;
 const SHUTDOWN_SLOW_MS = 15 * MINUTE_MS;
