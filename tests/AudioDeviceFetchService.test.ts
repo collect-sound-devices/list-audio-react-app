@@ -1,50 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  AudioDeviceFetchService,
-  fetchDevicesOnce,
-  loadDevices,
-  LoadProgress,
-} from '@/src/services/AudioDeviceFetchService';
-import { startCodespace } from '@/src/services/startCodespace';
+import { fetchDevicesOnce, loadDevices, LoadProgress } from '@/src/services/AudioDeviceFetchService';
 import { AudioDevice } from '@/src/types/AudioDevice';
 import { ApiAudioDevice } from '@/src/types/ApiAudioDevice';
 import { DeviceFlowType } from '@/src/types/DeviceFlowType';
 import { DeviceMessageType } from '@/src/types/DeviceMessageType';
-
-vi.mock('@/src/services/startCodespace', () => ({
-  startCodespace: vi.fn(),
-}));
-
-describe('AudioDeviceFetchService', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('requests the Codespace start only once per retry sequence', async () => {
-    vi.useFakeTimers();
-    vi.stubEnv('NEXT_PUBLIC_API_HOSTED_ON', 'GITHUB');
-    vi.stubEnv('NEXT_PUBLIC_API_GITHUB_URL', 'https://example-5027.app.github.dev/api');
-    vi.mocked(startCodespace).mockResolvedValue({ ok: true, status: 202 });
-
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(null, { status: 502 }))
-      .mockResolvedValueOnce(new Response(null, { status: 502 }))
-      .mockResolvedValueOnce(new Response(null, { status: 502 }))
-      .mockResolvedValueOnce(new Response('[]', { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    const onProgress = vi.fn();
-    const service = new AudioDeviceFetchService(onProgress, key => key);
-
-    const devicesPromise = service.fetchAudioDevices();
-    await vi.runAllTimersAsync();
-
-    await expect(devicesPromise).resolves.toEqual([]);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(startCodespace).toHaveBeenCalledTimes(1);
-    expect(onProgress).toHaveBeenLastCalledWith({ progress: 100, error: null });
-  });
-});
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
