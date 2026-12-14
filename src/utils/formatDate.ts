@@ -9,6 +9,14 @@ export const formatDateTimeToSQL = (dateString: string): string => {
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 };
 
+// Elapsed time as m:ss, e.g. 61_000 ms as "1:01".
+export const formatElapsed = (ms: number): string => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+    return `${minutes}:${seconds}`;
+};
+
 export const formatDateToSQL = (dateString: string): string => {
     const date = new Date(dateString);
     const year = date.getFullYear();

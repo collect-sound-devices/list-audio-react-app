@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioDeviceFetchService, fetchDevicesOnce } from '@/src/services/AudioDeviceFetchService';
+import {
+  AudioDeviceFetchService,
+  fetchDevicesOnce,
+  loadDevices,
+  LoadProgress,
+} from '@/src/services/AudioDeviceFetchService';
 import { startCodespace } from '@/src/services/startCodespace';
 import { AudioDevice } from '@/src/types/AudioDevice';
 import { ApiAudioDevice } from '@/src/types/ApiAudioDevice';
@@ -135,5 +140,108 @@ describe('fetchDevicesOnce', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
     await expect(fetchDevicesOnce('', signal)).resolves.toEqual({ kind: 'failed', message: 'Failed to fetch' });
+  });
+});
+
+describe('loadDevices', () => {
+  const DEVICES_URL = '/api/audio-devices';
+  const STATUS_URL = '/api/codespaces/status';
+  const START_URL = '/api/codespaces/start';
+  const backendUnreachable = () => jsonResponse({ error: 'fetch failed', code: 'UPSTREAM_UNREACHABLE' }, 502);
+
+  // Each route answers with its responses in order; the last one repeats.
+  function stubRoutes(routes: Record<string, (() => Response)[]>) {
+    const queues = Object.fromEntries(Object.entries(routes).map(([url, responses]) => [url, [...responses]]));
+    const fetchMock = vi.fn(async (url: string) => {
+      const queue = queues[url];
+      if (!queue) throw new Error(`Unexpected URL ${url}`);
+      return (queue.length > 1 ? queue.shift()! : queue[0])();
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return { urls: () => fetchMock.mock.calls.map(([url]) => url) };
+  }
+
+  async function runLoad(signal = new AbortController().signal) {
+    const onProgress = vi.fn<(progress: LoadProgress) => void>();
+    const resultPromise = loadDevices('', onProgress, signal);
+    await vi.runAllTimersAsync();
+    return { result: await resultPromise, stages: onProgress.mock.calls.map(([p]) => p.stage) };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubEnv('NEXT_PUBLIC_API_HOSTED_ON', 'GITHUB');
+    vi.stubEnv('NEXT_PUBLIC_API_GITHUB_URL', 'https://example-5027.app.github.dev/api');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('returns the devices without asking for the Codespace state when the backend answers', async () => {
+    const routes = stubRoutes({ [DEVICES_URL]: [() => jsonResponse([apiDevice])] });
+
+    const { result, stages } = await runLoad();
+
+    expect(result).toEqual({ kind: 'ok', value: [AudioDevice.fromApiData(apiDevice)] });
+    expect(routes.urls()).toEqual([DEVICES_URL]);
+    expect(stages).toEqual(['loading']);
+  });
+
+  it('wakes the Codespace when the backend is not reachable and returns the devices once it answers', async () => {
+    const routes = stubRoutes({
+      [DEVICES_URL]: [backendUnreachable, () => jsonResponse([apiDevice])],
+      [STATUS_URL]: [() => jsonResponse({ state: 'Shutdown' }), () => jsonResponse({ state: 'Available' })],
+      [START_URL]: [() => jsonResponse({ ok: true, state: 'Starting' })],
+    });
+
+    const { result, stages } = await runLoad();
+
+    expect(result).toEqual({ kind: 'ok', value: [AudioDevice.fromApiData(apiDevice)] });
+    expect(routes.urls()).toEqual([DEVICES_URL, STATUS_URL, START_URL, STATUS_URL, DEVICES_URL]);
+    expect(stages).toEqual(['loading', 'starting', 'backendStarting']);
+  });
+
+  it('does not wake the Codespace when the backend answers with an error', async () => {
+    const routes = stubRoutes({
+      [DEVICES_URL]: [() => new Response('', { status: 404, statusText: 'Not Found' })],
+    });
+
+    const { result } = await runLoad();
+
+    expect(result).toEqual({
+      kind: 'failed',
+      failure: { reason: 'backend', status: 404, message: 'Failed to fetch devices: 404 Not Found' },
+    });
+    expect(routes.urls()).toEqual([DEVICES_URL]);
+  });
+
+  it.each([
+    { hostedOn: 'AZURE', githubUrl: 'https://example-5027.app.github.dev/api' },
+    { hostedOn: 'GITHUB', githubUrl: 'http://localhost:5027/api' },
+  ])('does not wake when the backend is not a GitHub Codespace ($hostedOn, $githubUrl)', async ({ hostedOn, githubUrl }) => {
+    vi.stubEnv('NEXT_PUBLIC_API_HOSTED_ON', hostedOn);
+    vi.stubEnv('NEXT_PUBLIC_API_GITHUB_URL', githubUrl);
+    const routes = stubRoutes({ [DEVICES_URL]: [backendUnreachable] });
+
+    const { result } = await runLoad();
+
+    expect(result).toEqual({ kind: 'failed', failure: { reason: 'backendUnreachable' } });
+    expect(routes.urls()).toEqual([DEVICES_URL]);
+  });
+
+  it('returns aborted and does not wake when aborted during the first attempt', async () => {
+    const controller = new AbortController();
+    const routes = stubRoutes({
+      [DEVICES_URL]: [() => {
+        controller.abort();
+        return backendUnreachable();
+      }],
+    });
+
+    const { result } = await runLoad(controller.signal);
+
+    expect(result).toEqual({ kind: 'aborted' });
+    expect(routes.urls()).toEqual([DEVICES_URL]);
   });
 });
