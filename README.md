@@ -48,8 +48,9 @@ repoServer -->|reads / persists| mongoDb
   deletes a device after confirmation (disabled unless `ALLOW_DEVICE_DELETE=true`).
 - Runtime information: shows frontend version and backend version/runtime on
   the `About` page.
-- Backend on demand: starts the GitHub Codespaces-hosted backend
-and retries while it becomes available.
+- Backend on demand: when the GitHub Codespaces-hosted backend is not reachable, starts it via codespace-ctrl,
+  waits for a running shutdown to finish first, and shows the current step and the elapsed time.
+  Errors are shown with a Retry button; the search stays usable while waiting and after errors.
 
 ---
 ## Technologies Used
@@ -68,7 +69,8 @@ and retries while it becomes available.
 
 - Backend-for-Frontend: `app/api/**/route.ts` proxy the browser to the *Device Repository Server*.
 - Adapter/Mapper: `types/AudioDevice.ts` `AudioDevice.fromApiData()` maps the REST DTO to the client model.
-- Service Layer: `services/AudioDeviceFetchService.ts` encapsulates fetching and retry logic.
+- Service Layer: `services/AudioDeviceFetchService.ts` loads the devices; `services/CodespaceWaker.ts` polls the
+  Codespace state and starts the Codespace on demand.
 - Provider: `app/Providers.tsx` and `contexts/ThemeContext.tsx` supply theme, i18n and MUI context to the app.
 
 ---

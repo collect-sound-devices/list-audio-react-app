@@ -1,8 +1,21 @@
 {
   "appTitle": "Audio Device Repository",
-  "audioDevicesFetchErrorStaringCodespace": "Starting backend in production mode... This could take up to 40 seconds.",
-  "audioDevicesFetchErrorStartAttemptsExhausted": "Attempt's limit to start backend is reached",
-  "audioDevicesFetchErrorNoAttempts": "Audio device repository server is not available. The corresponding web server is probably not running or not configured correctly.",
   "deviceDeleteDisabled": "Deleting devices is disabled and must be explicitly enabled in the server configuration.",
-  "deviceDeleteFailed": "Device could not be deleted. Please try again later."
+  "deviceDeleteFailed": "Device could not be deleted. Please try again later.",
+  "loadStageLoading": "Loading devices…",
+  "loadStageShuttingDown": "The server's previous session is still shutting down. It will start automatically afterwards; this can take up to 15 minutes.",
+  "loadStageStarting": "Starting the server… This usually takes about 1 minute.",
+  "loadStageBackendStarting": "The server is up. Waiting for the device service…",
+  "loadElapsed": "Elapsed: {{elapsed}}",
+  "loadSlow": "Taking longer than usual…",
+  "loadRetry": "Retry",
+  "loadErrorCodespaceNotFound": "The server could not be found. Please contact the maintainer.",
+  "loadErrorNotConfigured": "Starting the server is not configured. Please contact the maintainer.",
+  "loadErrorGithub": "GitHub could not start the server. Please retry later.",
+  "loadErrorStartServiceUnreachable": "The server start service is not reachable. Please retry.",
+  "loadErrorUnusableState": "The server is in state \"{{state}}\" and cannot be started. Please contact the maintainer.",
+  "loadErrorTimeout": "The server did not start in time. Please retry.",
+  "loadErrorBackend": "The device service answered with error {{status}}. Please retry.",
+  "loadErrorNoConnection": "No connection to this app. Check your network and retry.",
+  "loadErrorBackendUnreachable": "The device service is not reachable. Please retry later."
 }

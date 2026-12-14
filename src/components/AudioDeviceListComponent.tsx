@@ -1,114 +1,103 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AudioDevice } from '../types/AudioDevice';
 import AudioDeviceList from './AudioDeviceList';
-import {Box, Alert, Accordion, AccordionSummary, AccordionDetails, Typography} from '@mui/material';
+import {Box, Alert, Accordion, AccordionSummary, AccordionDetails, Button, Typography} from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTranslation } from 'react-i18next';
 import LoadingComponent from './LoadingComponent';
-import { AudioDeviceFetchService } from '../services/AudioDeviceFetchService';
+import { LoadFailure, LoadProgress, loadDevices } from '../services/AudioDeviceFetchService';
+import { loadErrorText } from '../utils/loadText';
 
 const AudioDeviceListComponent: React.FC = () => {
     const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
-    const [progress, setProgress] = useState<number>(0);
+    // Set while a load runs; shown instead of the failure of the previous load.
+    const [progress, setProgress] = useState<LoadProgress | null>(null);
+    const [failure, setFailure] = useState<LoadFailure | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedKey, setExpandedKey] = useState<string | false>(false);
     const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
+    const loadController = useRef<AbortController | null>(null);
     const { t: translate } = useTranslation();
 
-    const createAudioDeviceFetchService = React.useCallback(
-        (onProgress?:
-         (progress:
-          { progress: number; error: string | null }) => void)=>
-                new AudioDeviceFetchService(
-                    onProgress ?? (({progress: p, error: e}) => {
-                        setProgress(p);
-                        setError(e);
-                    }
-            ),
-            (key: string) => translate(key)
-        ),
-        [translate]
-    );
+    // Starts a load and aborts the previous one; resolves with the devices, or null on failure or abort.
+    const load = React.useCallback(async (query: string): Promise<AudioDevice[] | null> => {
+        loadController.current?.abort();
+        const controller = new AbortController();
+        loadController.current = controller;
 
-    useEffect(() => {
-        const animationFrameId = window.requestAnimationFrame(() => {
-            setSearchQuery(localStorage.getItem('appliedSearchQuery') ?? '');
-        });
+        const result = await loadDevices(query, p => {
+            if (!controller.signal.aborted) setProgress(p);
+        }, controller.signal);
+        if (controller.signal.aborted || result.kind === 'aborted') return null;
 
-        return () => window.cancelAnimationFrame(animationFrameId);
+        setProgress(null);
+        if (result.kind === 'failed') {
+            console.error('Device load failed:', result.failure);
+            setAudioDevices([]);
+            setFailure(result.failure);
+            return null;
+        }
+        setFailure(null);
+        setAudioDevices(result.value);
+        return result.value;
     }, []);
 
-    const refetchDevices = React.useCallback(async (queryOverride?: string) => {
-        const query = queryOverride ?? searchQuery;
+    // First load with the saved query; loads after that start from search, Retry and refresh.
+    useEffect(() => {
+        const animationFrameId = window.requestAnimationFrame(() => {
+            const savedQuery = localStorage.getItem('appliedSearchQuery') ?? '';
+            setSearchQuery(savedQuery);
+            void load(savedQuery);
+        });
 
-        const service = createAudioDeviceFetchService();
+        return () => {
+            window.cancelAnimationFrame(animationFrameId);
+            loadController.current?.abort();
+        };
+    }, [load]);
 
-        setLoading(true);
-        setError(null);
-        try {
-            const fetchFn = query
-                ? service.searchAudioDevices.bind(service)
-                : service.fetchAudioDevices.bind(service);
-            const devices = await fetchFn(query);
-            setAudioDevices(devices);
+    const refetchDevices = React.useCallback(async () => {
+        const devices = await load(searchQuery);
+        if (!devices) return;
 
-            if (expandedKey && !devices.some(d => d.key === expandedKey)) {
-                setExpandedKey(false);
-            }
-
-            // If re-expand requested (after refresh), expand it only if it still exists.
-            if (pendingExpandKey) {
-                setExpandedKey(devices.some(d => d.key === pendingExpandKey) ? pendingExpandKey : false);
-                setPendingExpandKey(null);
-            }
-        } finally {
-            setLoading(false);
+        if (expandedKey && !devices.some(d => d.key === expandedKey)) {
+            setExpandedKey(false);
         }
-    }, [createAudioDeviceFetchService, searchQuery, expandedKey, pendingExpandKey]);
+
+        // If re-expand requested (after refresh), expand it only if it still exists.
+        if (pendingExpandKey) {
+            setExpandedKey(devices.some(d => d.key === pendingExpandKey) ? pendingExpandKey : false);
+            setPendingExpandKey(null);
+        }
+    }, [load, searchQuery, expandedKey, pendingExpandKey]);
 
     const requestExpandAfterRefresh = React.useCallback(async (deviceKey: string) => {
         setPendingExpandKey(deviceKey);
         await refetchDevices();
     }, [refetchDevices]);
 
-    useEffect(() => {
-        let cancelled = false;
-
-        const service = createAudioDeviceFetchService(({ progress: p, error: e }) => {
-            if (!cancelled) {
-                setProgress(p);
-                setError(e);
+    const handleSearch = (query: string) => {
+        setSearchQuery(query);
+        void load(query);
+    };
+    const failureText = failure && loadErrorText(failure);
+    const status = progress ? (
+        <LoadingComponent progress={progress} />
+    ) : failureText ? (
+        <Alert
+            severity="error"
+            sx={{ mt: 1 }}
+            action={
+                <Button color="inherit" size="small" onClick={() => void load(searchQuery)}>
+                    {translate('loadRetry')}
+                </Button>
             }
-        });
-
-        const run = async (query: string) => {
-            setLoading(true);
-            setError(null);
-            try {
-                console.info(`Starting query, next.js server part: ${query}`);
-
-                const fetchFn = query
-                    ? service.searchAudioDevices.bind(service)
-                    : service.fetchAudioDevices.bind(service);
-                const devices = await fetchFn(query);
-                if (!cancelled) setAudioDevices(devices);
-            } catch (err) {
-                if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-
-        console.info(`Starting query, client part: ${searchQuery}`);
-        void run(searchQuery);
-        return () => { cancelled = true; };
-    }, [createAudioDeviceFetchService, searchQuery]);
-
-    const handleSearch = (query: string) => setSearchQuery(query);
+        >
+            {translate(failureText.key, failureText.params)}
+        </Alert>
+    ) : null;
 
     return (
         <Box sx={{
@@ -159,20 +148,15 @@ const AudioDeviceListComponent: React.FC = () => {
                         </Typography>
                     </AccordionDetails>
                 </Accordion>
-                {loading ? (
-                    <LoadingComponent progress={progress} error={error} />
-                ) : error ? (
-                    <Alert severity="info" sx={{ mt: 1 }}>{error}</Alert>
-                ) : (
-                    <AudioDeviceList
-                        audioDevices={audioDevices}
-                        onSearch={handleSearch}
-                        onRefreshListRequested={refetchDevices}
-                        expandedKey={expandedKey}
-                        onExpandRequested={setExpandedKey}
-                        onReExpandRequested={requestExpandAfterRefresh}
-                    />
-                )}
+                <AudioDeviceList
+                    audioDevices={progress ? [] : audioDevices}
+                    onSearch={handleSearch}
+                    onRefreshListRequested={refetchDevices}
+                    expandedKey={expandedKey}
+                    onExpandRequested={setExpandedKey}
+                    onReExpandRequested={requestExpandAfterRefresh}
+                    status={status}
+                />
             </Box>
         </Box>
     );
