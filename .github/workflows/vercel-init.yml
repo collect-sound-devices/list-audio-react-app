@@ -11,7 +11,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      GITHUB_PAT: ${{ secrets.UNIVERSAL_PAT }}
+      CODESPACE_CTRL_SECRET: ${{ secrets.CODESPACE_CTRL_SECRET }}
       AUDIO_API_GITHUB_URL: ${{ secrets.AUDIO_API_GITHUB_URL }}
       AUDIO_API_AZURE_URL: ${{ secrets.AUDIO_API_AZURE_URL }}
 
@@ -41,7 +41,7 @@ jobs:
             printf "%s\n" "$value" | vercel env add "$name" production $extra_args --token="$VERCEL_TOKEN"
           }
 
-          sync_env GITHUB_PAT "$GITHUB_PAT" "--sensitive"
+          sync_env CODESPACE_CTRL_SECRET "$CODESPACE_CTRL_SECRET" "--sensitive"
           sync_env NEXT_PUBLIC_API_GITHUB_URL "$AUDIO_API_GITHUB_URL"
           sync_env NEXT_PUBLIC_API_AZURE_URL "$AUDIO_API_AZURE_URL"
           sync_env NEXT_PUBLIC_API_HOSTED_ON "GITHUB"

@@ -93,7 +93,8 @@ and retries while it becomes available.
     Point it to a locally hosted server instead, e.g. via PowerShell `$env:NEXT_PUBLIC_API_GITHUB_URL = "http://localhost:5027/api"`
     or via cmd.exe `setx NEXT_PUBLIC_API_GITHUB_URL "http://localhost:5027/api"`.
   - To target Azure instead, set `NEXT_PUBLIC_API_HOSTED_ON=AZURE` and `NEXT_PUBLIC_API_AZURE_URL`.
-  - To let the app start the GitHub Codespace on demand, set `GITHUB_PAT` as a server-side environment variable.
+  - To let the app start the GitHub Codespace on demand via [codespace-ctrl](https://github.com/collect-sound-devices/codespace-ctrl),
+    set its shared secret as the server-side environment variable `CODESPACE_CTRL_SECRET`.
   - Device deletion is disabled by default. To enable it, set `ALLOW_DEVICE_DELETE=true` as a server-side environment variable,
     e.g. via PowerShell `$env:ALLOW_DEVICE_DELETE = "true"`.
 
@@ -123,7 +124,7 @@ npm run lint
 npm test
 ```
 
-Tests are in `tests/`. They stub `fetch` and do not call the server or GitHub.
+Tests are in `tests/`. They stub `fetch` and do not call the server or codespace-ctrl.
 CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, tests and build on pull requests and on pushes to `develop`;
 `deploy.yml` runs the same checks before deploying.
 
@@ -135,8 +136,8 @@ Run configurations are stored in `.idea/runConfigurations` and appear in WebStor
 - `Developer Debug Next.js Server-side`: runs `npm run dev` with server-side debugging.
 - `Production Debug Node.js Server-side`: runs `next start` with `NODE_ENV=production`. Run `npm run build` first.
 
-Set `GITHUB_PAT` in the latter two run configurations when backend auto-start is needed.
-Do it locally in WebStorm or your environment; do not commit token values
+Set `CODESPACE_CTRL_SECRET` in the latter two run configurations when backend auto-start is needed.
+Do it locally in WebStorm or your environment; do not commit secret values.
 
 ### (Optional) Compile and start the server locally
 
@@ -157,7 +158,7 @@ It explicitly checks `CyclomaticComplexityJS` and excludes non-source files such
 
 - Run `.github/workflows/vercel-init.yml` once for a new Vercel project or when rotating secrets.
 - Regular automatic deployments to Vercel use `.github/workflows/deploy.yml`.
-- The scripts above use the following GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `GITHUB_PAT`, `AUDIO_API_GITHUB_URL`, `AUDIO_API_AZURE_URL`.
+- The scripts above use the following GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `CODESPACE_CTRL_SECRET`, `AUDIO_API_GITHUB_URL`, `AUDIO_API_AZURE_URL`.
 
 ## Changelog
 - 2026.11 Device deletion disabled by default, CI checks and unit tests added
