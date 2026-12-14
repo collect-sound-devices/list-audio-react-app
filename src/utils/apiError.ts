@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { CodespaceCtrlResult } from '@/src/server/codespaceCtrl';
 
 export type ApiErrorCode =
   | 'DELETE_DISABLED'
@@ -23,4 +24,19 @@ export function errorMessage(error: unknown, fallback: string): string {
 
 export function upstreamUnreachable(error: unknown, fallback: string): NextResponse<ApiErrorBody> {
   return apiError(502, 'UPSTREAM_UNREACHABLE', errorMessage(error, fallback));
+}
+
+export function codespaceCtrlError(
+  result: Exclude<CodespaceCtrlResult, { kind: 'found' }>,
+): NextResponse<ApiErrorBody> {
+  switch (result.kind) {
+    case 'notFound':
+      return apiError(404, 'CODESPACE_NOT_FOUND', 'Codespace not found.');
+    case 'configError':
+      return apiError(500, 'INTERNAL_ERROR', result.message);
+    case 'githubFailed':
+      return apiError(502, 'GITHUB_REQUEST_FAILED', result.message);
+    case 'ctrlUnavailable':
+      return apiError(502, 'UPSTREAM_UNREACHABLE', result.message);
+  }
 }
