@@ -1,3 +1,10 @@
+// Result of one attempt to use the backend; notReady: the backend is not reachable, so waking the Codespace may help.
+export type ProbeResult<T> =
+    | { kind: 'ok'; value: T }
+    | { kind: 'notReady' }
+    // No status: the request got no response.
+    | { kind: 'failed'; status?: number; message: string };
+
 // What the waker does in a Codespace state: wait, send start, probe the backend, or give up.
 export type CodespaceStateClass = 'shuttingDown' | 'needsStart' | 'starting' | 'available' | 'terminal';
 

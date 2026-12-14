@@ -1,6 +1,7 @@
 import {AudioDevice} from '../types/AudioDevice';
 import {ApiAudioDevice} from '../types/ApiAudioDevice';
 import {startCodespace} from './startCodespace';
+import type {ProbeResult} from './CodespaceWaker';
 
 export interface FetchProgress {
     progress: number;
@@ -8,6 +9,40 @@ export interface FetchProgress {
 }
 
 export const internalRouteBaseUrl = '/api/audio-devices';
+
+// One attempt to load the devices; tells a backend that is not reachable from one that answers with an error.
+export async function fetchDevicesOnce(query: string, signal: AbortSignal): Promise<ProbeResult<AudioDevice[]>> {
+    const [url, context] = query
+        ? [`${internalRouteBaseUrl}/search?${new URLSearchParams({query})}`, 'search devices']
+        : [internalRouteBaseUrl, 'fetch devices'];
+
+    let response: Response;
+    try {
+        response = await fetch(url, {cache: 'no-store', signal});
+    } catch (error: unknown) {
+        return {kind: 'failed', message: error instanceof Error ? error.message : String(error)};
+    }
+
+    if (!response.ok) {
+        return await isBackendNotReady(response)
+            ? {kind: 'notReady'}
+            : {kind: 'failed', status: response.status, message: `Failed to ${context}: ${response.status} ${response.statusText}`};
+    }
+
+    const data: unknown = await response.json().catch(() => null);
+    return Array.isArray(data)
+        ? {kind: 'ok', value: (data as ApiAudioDevice[]).map(AudioDevice.fromApiData)}
+        : {kind: 'failed', status: response.status, message: `Unexpected ${context} response shape: expected array`};
+}
+
+async function isBackendNotReady(response: Response): Promise<boolean> {
+    // 504: the platform gave up waiting for the backend.
+    if (response.status === 504) return true;
+    if (response.status !== 502) return false;
+    // The own proxy routes answer 502 UPSTREAM_UNREACHABLE when they cannot reach the backend.
+    const payload = await response.json().catch(() => null) as { code?: unknown } | null;
+    return payload?.code === 'UPSTREAM_UNREACHABLE';
+}
 
 export class AudioDeviceFetchService {
     private readonly retryCount = 32;
