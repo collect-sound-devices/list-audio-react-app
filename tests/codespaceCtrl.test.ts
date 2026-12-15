@@ -88,7 +88,7 @@ describe('codespace-ctrl client', () => {
   });
 
   it('returns ctrlUnavailable when a success response is not valid JSON', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', { status: 200 })));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html lang="en"></html>', { status: 200 })));
 
     await expect(getCodespace()).resolves.toEqual({
       kind: 'ctrlUnavailable',

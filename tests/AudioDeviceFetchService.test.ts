@@ -65,7 +65,7 @@ describe('fetchDevicesOnce', () => {
 
   it('returns notReady on 504', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response('<html>timeout</html>', { status: 504, statusText: 'Gateway Timeout' })));
+      new Response('<html lang="en">timeout</html>', { status: 504, statusText: 'Gateway Timeout' })));
 
     await expect(fetchDevicesOnce('', signal)).resolves.toEqual({ kind: 'notReady' });
   });

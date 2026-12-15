@@ -54,7 +54,7 @@ describe('codespaceClient', () => {
 
   it('returns the HTTP status without code when the error body is not JSON', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response('<html>timeout</html>', { status: 504, statusText: 'Gateway Timeout' })));
+      new Response('<html lang="en">timeout</html>', { status: 504, statusText: 'Gateway Timeout' })));
 
     await expect(getCodespaceStatus(signal)).resolves.toEqual({
       ok: false,
